@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bybanen">
+<meta name="theme-color" content="#0b0d10">
+<title>Bybanen – Brann Stadion</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #0b0d10;
+    --bg-card: #14171c;
+    --border: #1f2329;
+    --text: #f2f4f7;
+    --text-dim: #8a919c;
+    --text-faint: #4a5159;
+    --accent: #e63946;
+    --green: #22c55e;
+    --amber: #f59e0b;
+  }
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Helvetica Neue", Arial, sans-serif;
+    overflow: hidden;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+    padding: max(env(safe-area-inset-top), 3vh) max(env(safe-area-inset-right), 4vw) max(env(safe-area-inset-bottom), 2vh) max(env(safe-area-inset-left), 4vw);
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 3vh;
+  }
+  .title-group { display: flex; align-items: center; gap: 14px; }
+  .tram-icon {
+    width: clamp(36px, 4vw, 56px);
+    height: clamp(36px, 4vw, 56px);
+    background: var(--accent);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 700;
+    font-size: clamp(18px, 2.2vw, 28px);
+    letter-spacing: -0.02em;
+  }
+  .title {
+    font-size: clamp(20px, 2.8vw, 38px);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+  }
+  .subtitle {
+    font-size: clamp(11px, 1.2vw, 15px);
+    color: var(--text-dim);
+    margin-top: 4px;
+    font-weight: 400;
+  }
+  .clock {
+    font-size: clamp(22px, 2.8vw, 38px);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+  .clock-date {
+    font-size: clamp(10px, 1.1vw, 13px);
+    color: var(--text-dim);
+    text-align: right;
+    margin-top: 2px;
+    text-transform: capitalize;
+  }
+  main {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  main::-webkit-scrollbar { display: none; }
+
+  .next-highlight {
+    background: linear-gradient(135deg, #1a1e25 0%, #14171c 100%);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: clamp(18px, 2.4vh, 30px) clamp(20px, 2.8vw, 36px);
+    margin-bottom: 3vh;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: clamp(14px, 2vw, 24px);
+    position: relative;
+    overflow: hidden;
+  }
+  .next-highlight::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 4px;
+    background: var(--accent);
+  }
+  .next-label {
+    position: absolute;
+    top: 14px;
+    right: 20px;
+    font-size: clamp(10px, 1vw, 12px);
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    font-weight: 500;
+  }
+  .next-badge {
+    background: var(--accent);
+    color: white;
+    font-weight: 700;
+    font-size: clamp(22px, 2.8vw, 38px);
+    min-width: clamp(56px, 7vw, 88px);
+    height: clamp(56px, 7vw, 88px);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    letter-spacing: -0.02em;
+  }
+  .next-info { min-width: 0; }
+  .next-dest {
+    font-size: clamp(20px, 2.8vw, 36px);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    margin-bottom: 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .next-meta {
+    font-size: clamp(12px, 1.3vw, 16px);
+    color: var(--text-dim);
+    font-weight: 400;
+  }
+  .next-time {
+    font-size: clamp(32px, 5vw, 68px);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
+    text-align: right;
+    line-height: 1;
+  }
+  .next-time-unit {
+    font-size: clamp(14px, 1.6vw, 22px);
+    font-weight: 500;
+    color: var(--text-dim);
+    margin-left: 4px;
+  }
+  .next-time.now { color: var(--green); }
+  .next-time.soon { color: var(--amber); }
+
+  .section-label {
+    font-size: clamp(10px, 1.1vw, 13px);
+    font-weight: 500;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    margin-bottom: 1.5vh;
+    padding-left: 4px;
+  }
+
+  .departures {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    background: var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .departure {
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    align-items: center;
+    gap: clamp(12px, 1.8vw, 22px);
+    padding: clamp(14px, 1.8vh, 22px) clamp(14px, 2vw, 22px);
+    background: var(--bg-card);
+  }
+  .line-badge {
+    background: var(--accent);
+    color: white;
+    font-weight: 700;
+    font-size: clamp(15px, 1.8vw, 22px);
+    min-width: clamp(38px, 4.5vw, 56px);
+    height: clamp(38px, 4.5vw, 56px);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    letter-spacing: -0.02em;
+  }
+  .destination {
+    font-size: clamp(16px, 1.9vw, 24px);
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .time-main {
+    font-size: clamp(18px, 2.2vw, 30px);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    text-align: right;
+    min-width: clamp(80px, 9vw, 130px);
+  }
+  .time-main.now { color: var(--green); }
+  .time-main.soon { color: var(--amber); }
+  .time-unit {
+    font-size: 0.55em;
+    font-weight: 500;
+    color: var(--text-dim);
+    margin-left: 3px;
+  }
+  .time-clock {
+    font-size: clamp(12px, 1.3vw, 16px);
+    color: var(--text-faint);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    min-width: clamp(42px, 4.5vw, 60px);
+    font-weight: 400;
+  }
+  .realtime-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    margin-right: 8px;
+    animation: pulse 2s ease-in-out infinite;
+    vertical-align: middle;
+    box-shadow: 0 0 8px rgba(34, 197, 94, 0.5);
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.9); }
+  }
+
+  .loading, .error {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 60%;
+    font-size: clamp(14px, 1.6vw, 18px);
+    color: var(--text-dim);
+    text-align: center;
+    padding: 2rem;
+    line-height: 1.6;
+  }
+  .error { color: #ef4444; }
+
+  footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 2vh;
+    margin-top: 1vh;
+    font-size: clamp(10px, 1.1vw, 13px);
+    color: var(--text-faint);
+  }
+  .updated-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    margin-right: 8px;
+    vertical-align: middle;
+  }
+
+  .fade-in { animation: fadeIn 0.4s ease-out; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div class="title-group">
+      <div class="tram-icon">1</div>
+      <div>
+        <div class="title">Brann Stadion</div>
+        <div class="subtitle">Bybanen – sanntid</div>
+      </div>
+    </div>
+    <div>
+      <div class="clock" id="clock">--:--</div>
+      <div class="clock-date" id="clockDate"></div>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="loading" id="status">Henter avganger fra Entur…</div>
+  </main>
+
+  <footer>
+    <div><span class="updated-dot" id="statusDot"></span><span id="lastUpdated">Kobler til…</span></div>
+    <div>Data fra Entur / Skyss</div>
+  </footer>
+
+<script>
+(function() {
+  const ENTUR_URL = 'https://api.entur.io/journey-planner/v3/graphql';
+  const CLIENT_NAME = 'will-personal-departureboard';
+  const STOP_SEARCH = 'Brann stadion';
+  const REFRESH_MS = 30 * 1000;
+  const NUM_DEPARTURES = 15;
+
+  const DAYS = ['søndag', 'mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag'];
+  const MONTHS = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
+
+  let stopPlaceId = null;
+
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('clock').textContent =
+      String(now.getHours()).padStart(2, '0') + ':' +
+      String(now.getMinutes()).padStart(2, '0');
+    document.getElementById('clockDate').textContent =
+      DAYS[now.getDay()] + ' ' + now.getDate() + '. ' + MONTHS[now.getMonth()];
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  async function resolveStopId() {
+    const url = 'https://api.entur.io/geocoder/v1/autocomplete'
+              + '?text=' + encodeURIComponent(STOP_SEARCH)
+              + '&size=10&lang=no&layers=venue';
+    const res = await fetch(url, { headers: { 'ET-Client-Name': CLIENT_NAME } });
+    if (!res.ok) throw new Error('Geocoder svarte ' + res.status);
+    const data = await res.json();
+    const match = (data.features || []).find(f => {
+      const p = f.properties || {};
+      const name = (p.name || '').toLowerCase();
+      const locality = (p.locality || '').toLowerCase();
+      return name.includes('brann') && locality.includes('bergen');
+    });
+    if (!match) throw new Error('Fant ikke Brann Stadion');
+    return match.properties.id;
+  }
+
+  async function fetchDepartures(stopId) {
+    const query = `
+      query($id: String!, $n: Int!) {
+        stopPlace(id: $id) {
+          id
+          name
+          estimatedCalls(numberOfDepartures: $n, timeRange: 7200) {
+            realtime
+            aimedDepartureTime
+            expectedDepartureTime
+            cancellation
+            destinationDisplay { frontText }
+            serviceJourney {
+              line {
+                publicCode
+                transportMode
+              }
+            }
+          }
+        }
+      }`;
+    const res = await fetch(ENTUR_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'ET-Client-Name': CLIENT_NAME
+      },
+      body: JSON.stringify({ query, variables: { id: stopId, n: NUM_DEPARTURES } })
+    });
+    if (!res.ok) throw new Error('API svarte ' + res.status);
+    const data = await res.json();
+    if (data.errors) throw new Error(data.errors[0].message);
+    return data.data.stopPlace?.estimatedCalls || [];
+  }
+
+  function formatTime(dep) {
+    return String(dep.getHours()).padStart(2, '0') + ':' +
+           String(dep.getMinutes()).padStart(2, '0');
+  }
+
+  function timeInfo(minsLeft) {
+    if (minsLeft <= 0) return { label: 'nå', unit: '', cls: 'now' };
+    if (minsLeft === 1) return { label: '1', unit: 'min', cls: 'now' };
+    if (minsLeft <= 5) return { label: String(minsLeft), unit: 'min', cls: 'soon' };
+    return { label: String(minsLeft), unit: 'min', cls: '' };
+  }
+
+  function renderDepartures(calls) {
+    const now = new Date();
+    const trams = calls
+      .filter(c =>
+        !c.cancellation &&
+        ['tram', 'metro'].includes((c.serviceJourney?.line?.transportMode || '').toLowerCase())
+      )
+      .map(c => ({
+        ...c,
+        _dep: new Date(c.expectedDepartureTime),
+        _mins: Math.round((new Date(c.expectedDepartureTime) - now) / 60000)
+      }))
+      .filter(c => c._mins >= -1)
+      .sort((a, b) => a._dep - b._dep);
+
+    if (trams.length === 0) {
+      document.getElementById('main').innerHTML =
+        '<div class="loading">Ingen avganger funnet akkurat nå.</div>';
+      return;
+    }
+
+    const next = trams[0];
+    const rest = trams.slice(1, 9);
+
+    let html = '<div class="fade-in">';
+
+    const nt = timeInfo(next._mins);
+    const nextDest = next.destinationDisplay?.frontText || 'Ukjent';
+    const nextCode = next.serviceJourney?.line?.publicCode || '1';
+
+    html += '<div class="next-highlight">';
+    html += '<div class="next-label">Neste avgang</div>';
+    html += '<div class="next-badge">' + escapeHtml(nextCode) + '</div>';
+    html += '<div class="next-info">';
+    html += '<div class="next-dest">mot ' + escapeHtml(nextDest) + '</div>';
+    html += '<div class="next-meta">';
+    if (next.realtime) html += '<span class="realtime-dot"></span>sanntid · ';
+    html += 'kl. ' + formatTime(next._dep);
+    html += '</div>';
+    html += '</div>';
+    html += '<div>';
+    html += '<div class="next-time ' + nt.cls + '">' + escapeHtml(nt.label);
+    if (nt.unit) html += '<span class="next-time-unit">' + nt.unit + '</span>';
+    html += '</div>';
+    html += '</div>';
+    html += '</div>';
+
+    if (rest.length > 0) {
+      html += '<div class="section-label">Etterfølgende avganger</div>';
+      html += '<div class="departures">';
+      rest.forEach(c => {
+        const dest = c.destinationDisplay?.frontText || 'Ukjent';
+        const code = c.serviceJourney?.line?.publicCode || '1';
+        const t = timeInfo(c._mins);
+        html += '<div class="departure">';
+        html += '<div class="line-badge">' + escapeHtml(code) + '</div>';
+        html += '<div class="destination">mot ' + escapeHtml(dest) + '</div>';
+        html += '<div class="time-main ' + t.cls + '">';
+        if (c.realtime) html += '<span class="realtime-dot"></span>';
+        html += escapeHtml(t.label);
+        if (t.unit) html += '<span class="time-unit">' + t.unit + '</span>';
+        html += '</div>';
+        html += '<div class="time-clock">' + formatTime(c._dep) + '</div>';
+        html += '</div>';
+      });
+      html += '</div>';
+    }
+
+    html += '</div>';
+    document.getElementById('main').innerHTML = html;
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  function setStatus(text, isError) {
+    const dot = document.getElementById('statusDot');
+    dot.style.background = isError ? '#ef4444' : 'var(--green)';
+    document.getElementById('lastUpdated').textContent = text;
+  }
+
+  async function refresh() {
+    try {
+      if (!stopPlaceId) stopPlaceId = await resolveStopId();
+      const calls = await fetchDepartures(stopPlaceId);
+      renderDepartures(calls);
+      const now = new Date();
+      const t = String(now.getHours()).padStart(2, '0') + ':' +
+                String(now.getMinutes()).padStart(2, '0') + ':' +
+                String(now.getSeconds()).padStart(2, '0');
+      setStatus('Oppdatert ' + t, false);
+    } catch (err) {
+      console.error(err);
+      document.getElementById('main').innerHTML =
+        '<div class="error">Kunne ikke hente data:<br><br>' + escapeHtml(err.message) +
+        '<br><br><span style="color: var(--text-faint); font-size: 0.85em;">Prøver igjen om 30 sekunder…</span></div>';
+      setStatus('Feil – prøver igjen', true);
+    }
+  }
+
+  async function keepAwake() {
+    try {
+      if ('wakeLock' in navigator) await navigator.wakeLock.request('screen');
+    } catch (e) {}
+  }
+
+  refresh();
+  setInterval(refresh, REFRESH_MS);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') { keepAwake(); refresh(); }
+  });
+  keepAwake();
+})();
+</script>
+</body>
+</html>
